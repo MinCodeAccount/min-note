@@ -55,6 +55,7 @@ p{margin:0 0 12px;max-width:62ch}
 .grp{display:flex;flex-direction:column;gap:4px}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}
 .seg button{border:0;border-radius:0}
+.seg button:focus-visible{outline-offset:-4px}
 button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
 button:hover{background:#1b1e2e}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -118,8 +119,8 @@ svg text{font-family:inherit;font-size:14px;fill:var(--ink);paint-order:stroke;s
       <div class="ctrl">
         <button id="play" style="min-width:110px">一時停止</button>
         <button id="today">今日に戻す</button>
-        <div class="grp"><span class="small">1秒で進む時間</span><div class="seg" id="speed"></div></div>
-        <div class="grp"><span class="small">距離の見せ方</span><div class="seg" id="scale"></div></div>
+        <div class="grp"><span class="small" id="speedL">1秒で進む時間</span><div class="seg" id="speed" role="group" aria-labelledby="speedL"></div></div>
+        <div class="grp"><span class="small" id="scaleL">距離の見せ方</span><div class="seg" id="scale" role="group" aria-labelledby="scaleL"></div></div>
         <div class="grp"><span class="small">表示</span><button id="dwBtn" aria-pressed="true">準惑星も表示</button></div>
       </div>
       <div class="chips" id="chips" role="group" aria-label="天体を選ぶ"></div>
@@ -323,8 +324,9 @@ function draw(){
   const z=mode==='inner'?1.6:mode==='real'?.6:1;
   pts=vis.map(p=>{const q=pos(p,t),[x,y]=xy(q);return {k:B.indexOf(p),q,x,y,r:p.s*z}});
   const sp=pts.find(o=>o.k===sel),ep=pts.find(o=>o.k===EARTH);let peri=null;
-  if(sp){const p=B[sel],[x,y]=xy(at(p,0));peri={x,y,r:3,k:null};
-    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
+  if(sp){const p=B[sel],[x,y]=xy(pos(p,events().tp));
+    /* 近日点の印: カードに出る次の近日点の日に天体が来る場所。天体と見分けやすいよう中抜きの輪にし、ほかの天体に重なるときは描かない */
+    if(!pts.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+5)){peri={x,y,r:3,k:null};ctx.strokeStyle=p.c;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.stroke()}
     if(ep&&sel!==EARTH){ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ep.x,ep.y);ctx.lineTo(sp.x,sp.y);ctx.stroke();ctx.setLineDash([])}}
   ctx.font='700 22px "Zen Kaku Gothic New",sans-serif';const dW=Math.max(ctx.measureText(fmt(t)).width,112);
   used=[{b:[CX-sr,CY-sr,sr*2,sr*2],k:-1},{b:[0,0,dW+26,66],k:-1},{b:[W-18-hw,H-12-hh,hw+8,hh+4],k:-1}];hits=[];lines=[];labs=[];
@@ -336,20 +338,42 @@ function draw(){
   if(sp){body(sp,B[sel]);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sp.x,sp.y,sp.r+6,0,7);ctx.stroke()}
   FS=W<500?13:14;ctx.font=FS+'px "Zen Kaku Gothic New",sans-serif';
   if(peri)used.push({b:[peri.x-5,peri.y-5,10,10],k:-3});
-  const dc=o=>Math.hypot(o.x-CX,o.y-CY);done=new Set();
+  const dc=o=>Math.hypot(o.x-CX,o.y-CY);done=new Set();SR=sr;
   todo=pts.filter(o=>o.k===sel||dc(o)>=sr+6).sort((a,b)=>(b.k===sel)-(a.k===sel)||dc(a)-dc(b));
   const miss=todo.filter(o=>!place(o));for(const o of miss)repair(o);
   if(peri)place(peri,'近日点');
   for(const L of labs){if(L.l){L.l.k=L.k;lines.push(L.l)}if(L.k!=null)hits.push({b:L.b,k:L.k})}
-  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1;ctx.beginPath();for(const l of lines){ctx.moveTo(l[0],l[1]);ctx.lineTo(l[2],l[3])}ctx.stroke();
-  for(const l of labs)label(l.s,l.x,l.y,l.c);
-  prevC={};for(const L of labs)if(L.k!=null)prevC[L.k]=L.id;
+  drawLabels(peri);
+  prevC={};prevO={};for(const L of labs)if(L.k!=null){prevC[L.k]=L.id;prevO[L.k]=[L.b[0]+L.b[2]/2-L.o.x,L.b[1]+L.b[3]/2-L.o.y]}
   info();
 }
+/* ラベルの出し入れ: 置き場所が変わったときや置けなくなったときは、パッと消さずに FD 秒かけて薄くし、新しい場所のラベルは同じ時間で濃くする。
+   消えていくラベルは天体からの位置を保ったまま天体について動く。
+   速く再生していて同じ天体のラベルが続けて移るときは、残像だらけで読めなくなるので薄くせずにそのまま動かす。動きを減らす設定のときは切り替えるだけ。 */
+let FD=reduce?0:.25,fadeT=0,shown=null,gone=[],hopT={},fading=false;
+function drawLabels(peri){
+  const now=performance.now(),step=FD?Math.min(.1,Math.max(1/120,(now-fadeT)/1000))/FD:1;fadeT=now;
+  const at=k=>k==null?peri:pts.find(o=>o.k===k),next={};
+  for(const L of labs){const key=L.k==null?'p':L.k,o=L.o,old=shown&&shown[key],
+      e={key,k:L.k,s:L.s,c:L.c,id:L.id,dx:L.x-o.x,dy:L.y-o.y,l:L.l&&[L.l[0]-o.x,L.l[1]-o.y,L.l[2]-o.x,L.l[3]-o.y],a:shown?Math.min(1,step):1};
+    if(old&&old.id===e.id&&old.s===e.s)e.a=Math.min(1,old.a+step);
+    else{const i=gone.findIndex(g=>g.key===key&&g.id===e.id&&g.s===e.s);
+      if(i>=0){e.a=Math.min(1,gone[i].a+step);gone.splice(i,1);if(old)gone.push(old)}
+      else if(old&&now-(hopT[key]??-1e9)<FD*2000)e.a=Math.min(1,old.a+step);
+      else if(old)gone.push(old);
+      if(old)hopT[key]=now}
+    next[key]=e}
+  if(shown)for(const key in shown)if(!next[key])gone.push(shown[key]);
+  shown=next;gone=gone.filter(g=>(g.a-=step)>0&&at(g.k));
+  const all=gone.concat(Object.values(shown));fading=all.some(e=>e.a<1);
+  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1;
+  for(const e of all)if(e.l){const o=at(e.k);ctx.globalAlpha=e.a;ctx.beginPath();ctx.moveTo(o.x+e.l[0],o.y+e.l[1]);ctx.lineTo(o.x+e.l[2],o.y+e.l[3]);ctx.stroke()}
+  for(const e of all){const o=at(e.k);ctx.globalAlpha=e.a;label(e.s,o.x+e.dx,o.y+e.dy,e.c)}
+  ctx.globalAlpha=1}
 /* 名前ラベルの置き場所。候補は天体のすぐ隣の8か所と、引き出し線つきの16方向×6段。
    ほかのラベル・天体・環・線と重なる候補は使わず、残りから「近い・線が短い・外向き・まだ名前のない天体のそばをふさがない・前の画面と同じ」ほど良いものを選ぶ。
    置けなかった天体は、じゃまになっているラベルを1つ別の所へ動かして置けないか試す。 */
-let FS=14,prevC={},todo=[],done=new Set();
+let FS=14,SR=0,prevC={},prevO={},todo=[],done=new Set();
 const DP=[0,1,2,3,4.5,6,7,8,9],SLOT=[];for(let n=1;n<=6;n++)for(let j=0;j<16;j++)SLOT.push([j,n,3+n*4+DP[j>8?16-j:j]]);SLOT.sort((a,b)=>a[2]-b[2]);
 function cands(o,s){
   const isB=o.k!=null,on=isB&&o.k===sel,ring=isB&&B[o.k].ring,w=ctx.measureText(s).width,bl=FS*.36,C=[],
@@ -379,14 +403,18 @@ function conf(o,b,l,lim=Infinity){if(out(b))return Infinity;let v=stat(o,b,l,lim
   for(const L of labs){if(v>lim)return v;if(hit(L.b,b))v+=50+area(L.b,b);if(L.l&&segBox(L.l,b))v+=40;if(l&&(segBox(l,L.b)||L.l&&segX(l,L.l)))v+=30}
   return v}
 /* 好ましさの点数（小さいほど良い） */
-function pen(o,c,b,l){let p=c.pen-(prevC[o.k]===c.id?4:0);
-  for(const q of todo){if(q===o)continue;const free=!done.has(q.k),
-    d=Math.hypot(Math.max(b[0]-q.x,0,q.x-b[0]-b[2]),Math.max(b[1]-q.y,0,q.y-b[1]-b[3]))-q.r;
+const gap=(b,q)=>Math.hypot(Math.max(b[0]-q.x,0,q.x-b[0]-b[2]),Math.max(b[1]-q.y,0,q.y-b[1]-b[3]))-q.r;
+function pen(o,c,b,l){const po=prevO[o.k];
+  /* 前の画面と同じ場所・近い場所ほど良い（再生中にラベルが跳ね回らないように） */
+  let p=c.pen-(prevC[o.k]===c.id?12:0)+(po?Math.hypot(b[0]+b[2]/2-o.x-po[0],b[1]+b[3]/2-o.y-po[1])/8:0);
+  /* 線のないラベルが、自分よりほかの天体の近くにあると、どちらの名前か分かりにくい */
+  if(o.k!=null&&!l){const gO=gap(b,o);for(const q of pts)if(q.k!==o.k&&Math.hypot(q.x-CX,q.y-CY)>=SR+6&&gap(b,q)<Math.min(8,gO-1)){p+=30;break}}
+  for(const q of todo){if(q===o)continue;const free=!done.has(q.k),d=gap(b,q);
     if(d<12)p+=(12-d)*(free?1.5:1);
     if(l&&free){const e=dSeg(q,l)-q.r;if(e<8)p+=(8-e)*.6}}
   return p}
 function place(o,s,strict){s=s||B[o.k].n;const force=!strict&&o.k===sel;let best=null,bv=Infinity,bp=Infinity;
-  for(const c of cands(o,s)){if(!bv&&c.pen-(prevC[o.k]===c.id?4:0)>=bp){if(c.pen-4>=bp)break;continue}
+  for(const c of cands(o,s)){if(!bv&&c.pen-(prevC[o.k]===c.id?12:0)>=bp){if(c.pen-12>=bp)break;continue}
     const b=boxOf(c),l=leadOf(o,c,b),v=conf(o,b,l,force?bv:0);
     if(v===Infinity||v&&!force||v>bv)continue;const p=pen(o,c,b,l);if(v<bv||p<bp){best={c,b,l,p};bv=v;bp=p}}
   if(!best)return false;commit(o,s,best);return true}
@@ -551,9 +579,13 @@ $('#tbl').innerHTML=B.filter(p=>p.kind==='p').map(row).join('')+'<tr class="sec"
 
 /* ---------- loop ---------- */
 let last=performance.now();
+/* 画面に見えていない図は描かない（再生中も時間は進める） */
+let seeO=true,seeC=true,see2=true;
+const io=new IntersectionObserver(es=>{for(const e of es){const v=e.isIntersecting;if(e.target===c2)see2=v;else if(e.target===card)seeC=v;else{seeO=v;if(v)draw()}}});
+io.observe(cv);io.observe(card);io.observe(c2);
 function loop(n){const dt=Math.max(0,Math.min(.1,(n-last)/1000));last=n;
-  if(playing){t+=dt*spd;draw()}
-  if(!reduce){m2=(m2+dt*2*Math.PI/8)%(2*Math.PI);draw2()}
+  if(playing){t+=dt*spd;if(seeO)draw();else if(seeC)info()}else if(fading&&seeO)draw();
+  if(!reduce&&see2){m2=(m2+dt*2*Math.PI/8)%(2*Math.PI);draw2()}
   requestAnimationFrame(loop)}
 cap();select(sel,1);draw1();draw3();if(reduce)m2=1;requestAnimationFrame(loop);
 if(document.fonts)document.fonts.ready.then(()=>{cap();draw();draw3();cardW=-1;fitCard()});

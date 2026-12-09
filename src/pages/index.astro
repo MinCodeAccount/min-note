@@ -27,7 +27,8 @@ const categoryStats = CATEGORIES.map((c) => ({
 				background-color: #f9f9f9;
 			}
 			main {
-				max-width: 800px;
+				/* global.css の width: 720px に対し、スマホでは左右の余白ぶん縮める（横にはみ出さないように） */
+				max-width: calc(100% - 4rem);
 				margin: 0 auto;
 				padding: 2rem;
 				font-family: var(--font-jp);
@@ -96,6 +97,52 @@ const categoryStats = CATEGORIES.map((c) => ({
 			a.card.yellow:hover {
 				box-shadow: 0 8px 15px rgba(255, 243, 176, 0.5);
 				border-color: #ffe45e;
+			}
+
+			/* 惑星の軌道ページへの入口（行き先と同じ夜空の配色） */
+			.card.orbit-card {
+				grid-column: 1 / -1;
+				display: flex;
+				align-items: center;
+				gap: 1.5rem;
+				text-align: left;
+				background: linear-gradient(135deg, #1d2140 0%, #0b0d1a 100%);
+				border-color: #d6ccff;
+			}
+			a.card.orbit-card:hover {
+				border-color: #b8a8ff;
+				box-shadow: 0 8px 15px rgba(184, 168, 255, 0.45);
+			}
+			.orbit-art {
+				flex: 0 0 auto;
+				width: 110px;
+				height: 110px;
+			}
+			.card.orbit-card h2 {
+				color: #fff;
+			}
+			.card.orbit-card p {
+				color: #c9cde0;
+				margin: 0.5rem 0 0.9rem;
+			}
+			.orbit-go {
+				display: inline-block;
+				padding: 0.35rem 1.1rem;
+				border-radius: 999px;
+				background: #ffcf5a;
+				color: #1d2140;
+				font-weight: bold;
+			}
+			@media (max-width: 560px) {
+				.card.orbit-card {
+					flex-direction: column;
+					text-align: center;
+					gap: 0.5rem;
+				}
+				.orbit-art {
+					width: 90px;
+					height: 90px;
+				}
 			}
 
 			.category-list {
@@ -173,6 +220,45 @@ const categoryStats = CATEGORIES.map((c) => ({
 				.hero h1 {
 					font-size: 2em;
 				}
+				/* 幅が狭いときはカードを1列にし、見出しは日本語の単語の途中で折り返さない */
+				.features {
+					grid-template-columns: 1fr;
+				}
+				.hero h1,
+				.card h2,
+				.recent-posts h2 {
+					word-break: keep-all;
+					overflow-wrap: anywhere;
+					text-wrap: balance;
+				}
+			}
+			/* スマホ: 余白を少し詰め、見出しを画面の幅に合わせて小さくする */
+			@media (max-width: 560px) {
+				main {
+					max-width: calc(100% - 2rem);
+					padding: 1rem;
+				}
+				.hero {
+					padding: 2rem 1.25rem;
+				}
+				.hero h1 {
+					font-size: clamp(1.35em, 7.4vw, 1.6em);
+				}
+				.card {
+					padding: 1.5rem 1.25rem;
+				}
+				.card h2 {
+					font-size: clamp(1.4em, 7.5vw, 1.7em);
+				}
+				.recent-posts {
+					padding: 1.5rem 1rem;
+				}
+				.recent-posts h2 {
+					font-size: 1.5em;
+				}
+				.archive-link a {
+					padding: 0.6rem 1.1rem;
+				}
 			}
 		</style>
 	</head>
@@ -180,7 +266,7 @@ const categoryStats = CATEGORIES.map((c) => ({
 		<Header />
 		<main>
 			<section class="hero">
-				<h1>🎉 みんの日常へようこそ！ 🎉</h1>
+				<h1>🎉 みんの日常へ<wbr />ようこそ！ 🎉</h1>
 				<p>日々の出来事や、お気に入りのガジェット、ふと思ったことなどをゆる〜く発信しています。</p>
 			</section>
 
@@ -201,6 +287,23 @@ const categoryStats = CATEGORIES.map((c) => ({
 				<a href={`/about`} class="card yellow">
 					<h2>🙋‍♀️ 私について</h2>
 					<p>プロフィールや趣味についてはこちら。</p>
+				</a>
+				<a href="/tools/orbit/" class="card orbit-card">
+					<svg class="orbit-art" viewBox="0 0 120 120" aria-hidden="true">
+						<circle cx="60" cy="60" r="22" fill="none" stroke="rgba(255,255,255,.22)" />
+						<ellipse cx="62" cy="60" rx="38" ry="36" fill="none" stroke="rgba(255,255,255,.18)" />
+						<ellipse cx="64" cy="60" rx="55" ry="51" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="3 4" />
+						<circle cx="60" cy="60" r="9" fill="#ffcf5a" />
+						<circle cx="60" cy="60" r="15" fill="#ffcf5a" opacity=".18" />
+						<circle cx="79" cy="49" r="4" fill="#5aa8ff" />
+						<circle cx="32" cy="73" r="6" fill="#e3a86f" />
+						<circle cx="101" cy="83" r="3" fill="#cfd3df" />
+					</svg>
+					<div>
+						<h2>🪐 惑星の軌道</h2>
+						<p>太陽系の8つの惑星と5つの準惑星が、今どこを回っているかを動かして見られるページを作りました。</p>
+						<span class="orbit-go">見てみる ❯</span>
+					</div>
 				</a>
 			</section>
 

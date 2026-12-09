@@ -11,5 +11,6 @@ export default defineConfig({
 	base: '/',
 	// pagefind は build 完了後に dist を全文検索インデックス化する
 	// （CI の `astro build` だけで動くのでワークフロー変更は不要）
-	integrations: [mdx(), sitemap(), pagefind()],
+	// public/ に置いた独立ページはサイトマップに自動では載らないので明示する
+	integrations: [mdx(), sitemap({ customPages: ['https://min-note.com/tools/orbit/'] }), pagefind()],
 });

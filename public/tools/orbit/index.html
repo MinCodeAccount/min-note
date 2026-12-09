@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>惑星の軌道 - みんの日常</title>
+<meta name="description" content="太陽系の8つの惑星と5つの準惑星が、本当の公転周期と楕円軌道で太陽のまわりを回る様子を動かして見られるページ。今の距離や速さ、次に地球へ近づく日、ケプラーの3法則も体験できます。">
+<link rel="canonical" href="https://min-note.com/tools/orbit/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://min-note.com/tools/orbit/">
+<meta property="og:title" content="惑星の軌道 - みんの日常">
+<meta property="og:description" content="太陽系の8つの惑星と5つの準惑星が、本当の公転周期と楕円軌道で太陽のまわりを回る様子を動かして見られるページ。今の距離や速さ、次に地球へ近づく日、ケプラーの3法則も体験できます。">
+<meta property="og:image" content="https://min-note.com/tools/orbit/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-JJBZPHZ25S"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-JJBZPHZ25S');</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, quiet wonder at night
+   IDEA a planetarium orrery seen from high above the Sun's north pole
+   PICTURE live canvas orrery: Sun, eight planets and five dwarf planets on true orbits, at today's real positions
+   COLOUR night sky #07080f, starlight ink, sun gold, each body in its own colour
+   TYPE Zen Kaku Gothic New 700 for titles and figures, 400 for text
+   LAYOUT laptop: orrery 2/3 with controls and body chips under it + body card 1/3; phone: title, orrery, controls, chips, card */
+:root{color-scheme:dark;--bg:#07080f;--panel:#10121d;--ink:#eef0f7;--sub:#a3a9c2;--line:rgba(255,255,255,.13);--sun:#ffcf5a;--acc:#6fb2ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",sans-serif;overflow-x:clip;line-break:strict}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 12px;text-wrap:balance}
+h1,h2{word-break:keep-all;overflow-wrap:anywhere}
+@supports (word-break:auto-phrase){h1,h2{word-break:auto-phrase}}
+p{margin:0 0 12px;max-width:62ch}
+.nw{white-space:nowrap}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sub{color:var(--sub)}
+.home{display:inline-block;margin:0 0 12px;font-size:14px;color:var(--sub);text-decoration:none}.home:hover{color:var(--ink);text-decoration:underline}.home:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+.small{font-size:13px;color:var(--sub)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;margin-top:18px}
+.left{container-type:inline-size}
+.fig{position:relative;min-height:340px;border-radius:16px;overflow:hidden}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#orrWrap{height:clamp(400px,70vh,720px);background:radial-gradient(circle at 50% 50%,#151a33 0,#07080f 72%);cursor:pointer}
+.date{position:absolute;left:16px;top:12px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.date small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
+.hint{position:absolute;right:14px;bottom:10px;max-width:calc(100% - 30px);text-align:right;font-size:13px;color:var(--sub);pointer-events:none;text-shadow:0 0 4px #07080f}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-top:12px}
+.grp{display:flex;flex-direction:column;gap:4px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{border:0;border-radius:0}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
+button:hover{background:#1b1e2e}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:#e9ecf7;color:#0a0c16}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px}
+.chips button{padding:0 3px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:4px}
+.chips .lab{grid-column:1/-1;font-size:13px;color:var(--sub);margin-top:2px}
+@container (min-width:400px){.chips button{font-size:14px}}
+@container (min-width:680px){.chips{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@container (max-width:329px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;position:relative}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.pname{font-size:32px;font-weight:700;line-height:1.1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 6px}
+.pname .dot{width:18px;height:18px}
+.kind{font-size:13px;font-weight:500;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:14px 0 0;font-size:15px}
+dt{color:var(--sub)}
+dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-size:clamp(24px,3vw,30px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.law{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:center;border-top:1px solid var(--line);padding-top:clamp(24px,4vw,48px);margin-top:clamp(24px,4vw,48px)}
+.law .fig{height:380px;background:#0d0f1a;border:1px solid var(--line)}
+.num{font-size:15px;color:var(--sun);font-weight:700;margin:0 0 4px}
+input[type=range]{width:100%;height:44px;accent-color:var(--sun);margin:0}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.presets button{min-height:40px;font-size:14px;padding:0 10px}
+.res{display:flex;flex-wrap:wrap;gap:6px 24px;margin:8px 0 0}
+.res div{display:flex;flex-direction:column}
+.scroll{overflow-x:auto}
+p,li{text-wrap:pretty}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--sub);font-weight:500;font-size:14px;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tr.sec td{color:var(--sub);font-size:13px;padding-top:18px;text-align:left}
+svg text{font-family:inherit;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:#0d0f1a;stroke-width:4px}
+.grp-h{font-size:13px;color:var(--sub);margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);max-width:none}
+.grp-h+dl{margin-top:8px}
+.prog{position:relative;height:10px;border-radius:5px;background:rgba(255,255,255,.1);margin:18px 0 6px}
+.prog span{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--sun)}
+.prog i{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--sub)}
+.progl{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+#pProg{margin:6px 0 0;min-height:calc(13px * 1.65 * 3)}
+@media(min-width:901px){.left{display:flex;flex-direction:column}#orrWrap{height:auto;min-height:clamp(400px,70vh,720px);flex:1 0 auto}}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.law{grid-template-columns:minmax(0,1fr)}.law .fig{height:320px}}
+@media(max-width:600px){#orrWrap{height:auto;aspect-ratio:1/1.12}table{font-size:13px}th,td{padding:8px 4px}th{white-space:normal;word-break:keep-all}}
+</style>
+</head>
+<body data-pagefind-body>
+<section class="band"><div class="wrap">
+  <a class="home" href="/" data-pagefind-ignore>← みんの日常</a>
+  <h1>惑星の軌道</h1>
+  <p class="sub">太陽系を北側の真上から見た図です。8つの惑星と5つの準惑星が、本当の周期と楕円の形で太陽のまわりを反時計回りに回ります。最初は今日のおおよその位置です。</p>
+  <div class="top">
+    <div class="left">
+      <div class="fig" id="orrWrap">
+        <canvas id="orr" role="img" aria-label="太陽系の惑星と準惑星の軌道のアニメーション"></canvas>
+        <div class="date"><span id="dateTxt"></span><small id="dateRel"></small></div>
+        <div class="hint" id="hint"></div>
+      </div>
+      <div class="ctrl">
+        <button id="play" style="min-width:110px">一時停止</button>
+        <button id="today">今日に戻す</button>
+        <div class="grp"><span class="small">1秒で進む時間</span><div class="seg" id="speed"></div></div>
+        <div class="grp"><span class="small">距離の見せ方</span><div class="seg" id="scale"></div></div>
+        <div class="grp"><span class="small">表示</span><button id="dwBtn" aria-pressed="true">準惑星も表示</button></div>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="天体を選ぶ"></div>
+    </div>
+    <aside class="card" id="card" aria-label="選んだ天体のデータ">
+      <p class="pname"><span class="dot" id="pDot"></span><span id="pName"></span><span class="kind" id="pKind"></span></p>
+      <p class="sub" id="pNote" style="font-size:15px;margin:0"></p>
+      <p class="grp-h">軌道</p>
+      <dl>
+        <dt>公転周期</dt><dd id="pT"></dd>
+        <dt>平均距離</dt><dd id="pA"></dd>
+        <dt>離心率</dt><dd id="pE"></dd>
+        <dt>軌道の傾き</dt><dd id="pI"></dd>
+        <dt>近日点の距離</dt><dd id="pPeri"></dd>
+        <dt>遠日点の距離</dt><dd id="pAph"></dd>
+        <dt class="noE">会合周期（地球と）</dt><dd class="noE" id="pS"></dd>
+      </dl>
+      <p class="grp-h">表示中の日付では</p>
+      <dl>
+        <dt>太陽からの距離</dt><dd id="pR"></dd>
+        <dt>公転の速さ</dt><dd id="pV"></dd>
+        <dt class="noE">地球からの距離</dt><dd class="noE" id="pD"></dd>
+        <dt class="noE">次に地球へ最接近</dt><dd class="noE" id="pC"></dd>
+        <dt class="noE">そのときの距離</dt><dd class="noE" id="pCd"></dd>
+      </dl>
+      <div class="prog"><span id="pFill"></span><i></i></div>
+      <div class="progl"><span>近日点</span><span>遠日点</span><span>近日点</span></div>
+      <p class="small" id="pProg"></p>
+      <p class="vh" id="live" aria-live="polite"></p>
+    </aside>
+  </div>
+
+  <div class="law">
+    <div>
+      <p class="num">ケプラーの第1法則</p>
+      <h2>軌道は<wbr>円ではなく、<wbr>太陽を<wbr>焦点の<wbr>ひとつとする<wbr>楕円</h2>
+      <p>楕円には中心から同じだけずれた「焦点」が2つあり、太陽はそのひとつにいます。つぶれ具合を表すのが離心率で、0なら真円、1に近いほど細長くなります。惑星の軌道は実はかなり円に近く、点線の円と比べるとよく分かります。</p>
+      <label class="small" for="eIn">離心率 <b id="eVal" style="color:var(--ink)"></b></label>
+      <input type="range" id="eIn" min="0" max="0.97" step="0.001" value="0.206">
+      <div class="presets" id="ePre"></div>
+      <div class="res">
+        <div><span class="small">遠日点 ÷ 近日点</span><span class="big" id="eRatio"></span></div>
+        <div><span class="small">届く日差しの差（近日点 ÷ 遠日点）</span><span class="big" id="eSun"></span></div>
+      </div>
+    </div>
+    <div class="fig"><svg id="law1" role="img" aria-label="離心率で形が変わる楕円軌道"></svg></div>
+  </div>
+
+  <div class="law">
+    <div>
+      <p class="num">ケプラーの第2法則</p>
+      <h2>太陽に<wbr>近いほど<wbr>速く、<wbr>遠いほど<wbr>ゆっくり<wbr>進む</h2>
+      <p>太陽と惑星を結ぶ線が、同じ時間に描く面積はいつも同じです。図の12枚の扇形は、どれも1周の12分の1の時間で描いたもので、面積はすべて等しくなっています。太陽の近くでは扇形が太く短く、遠くでは細く長くなるのは、近くで速く動いているからです。</p>
+      <p class="small">図は分かりやすいように離心率 0.6 で描いています。地球も1月初めは7月初めより約3%速く公転しています。</p>
+    </div>
+    <div class="fig"><canvas id="law2" role="img" aria-label="同じ時間に同じ面積を描く扇形"></canvas></div>
+  </div>
+
+  <div class="law">
+    <div>
+      <p class="num">ケプラーの第3法則</p>
+      <h2>周期の<wbr>2乗は、<wbr>距離の<wbr>3乗に<wbr>比例する</h2>
+      <p>太陽からの平均距離 a（天文単位、<span class="nw">地球＝1</span>）と公転周期 T（年）の間には <span class="nw">T² = a³</span> という関係があります。両方の目盛りを対数にすると、8つの惑星も5つの準惑星も、きれいに1本の直線に並びます。</p>
+      <label class="small" for="aIn">ためしに距離を決めてみる：<b id="aVal" style="color:var(--ink)"></b></label>
+      <input type="range" id="aIn" min="-0.6" max="2" step="0.005" value="0.447">
+      <div class="res"><div><span class="small">公転周期</span><span class="big" id="aT"></span></div>
+        <div><span class="small">円軌道での速さ</span><span class="big" id="aV"></span></div></div>
+    </div>
+    <div class="fig"><svg id="law3" role="img" aria-label="距離と公転周期の対数グラフ"></svg></div>
+  </div>
+
+  <div class="law" style="display:block">
+    <h2>惑星と<wbr>準惑星の<wbr>軌道データ</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>天体</th><th>平均<wbr>距離 (AU)</th><th>離心率</th><th>公転<wbr>周期</th><th>軌道の<wbr>傾き</th><th>平均の<wbr>速さ (km/s)</th></tr></thead>
+      <tbody id="tbl"></tbody>
+    </table></div>
+    <p class="small" style="margin-top:14px" id="srcNote">惑星はNASA JPLの平均軌道要素（J2000）、準惑星はJPL小天体データベースとMinor Planet Centerの軌道要素（2026年6月時点）から計算した近似で、位置や日付はおおよその目安です。冥王星から外側の準惑星は太陽系の重心を基準にした軌道要素に換算し、土星から外側の天体には、木星などに引かれて太陽がわずかに揺れる動きも加えています。地球の近日点と遠日点の日時は月の影響も含めて求めています。木星から海王星の近日点と遠日点の日付は、惑星どうしの引力の影響を含む理論VSOP87で前もって計算した値です（1000〜3000年）。平均の速さは、軌道1周の長さを公転周期で割った値です。天体と太陽の大きさは見やすいよう誇張しています。1 AU（天文単位）は約1億4960万km。</p>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const AU=1.495978707,rad=Math.PI/180,EPOCH=Date.UTC(2000,0,1,12),J2000=2451545,MT=1.001342;
+/* 惑星: JPL平均軌道要素 J2000 (a AU, e, i, O=昇交点黄経, w=近日点黄経, L=平均黄経, dL=度/世紀) */
+const B=[
+ {n:'水星',c:'#bdb6ab',kind:'p',a:.38709927,e:.20563593,i:7.00497902,O:48.33076593,w:77.45779628,L:252.2503235,dL:149472.67411175,s:3,note:'惑星の中でいちばんつぶれた楕円。太陽に近づくと秒速約59km、離れると約39kmまで速さが変わります。'},
+ {n:'金星',c:'#e9d29a',kind:'p',a:.72333566,e:.00677672,i:3.39467605,O:76.67984255,w:131.60246718,L:181.9790995,dL:58517.81538729,s:4.5,note:'ほぼ真円の軌道。地球にいちばん近づく惑星です。'},
+ {n:'地球',c:'#5aa8ff',kind:'p',a:1.00000261,e:.01671123,i:0,O:0,w:102.93768193,L:100.46457166,dL:35999.37244981,s:4.5,note:'1月初めに太陽に最も近く、7月初めに最も遠くなります。その差は約500万km。'},
+ {n:'火星',c:'#e5653f',kind:'p',a:1.52371034,e:.0933941,i:1.84969142,O:49.55953891,w:-23.94362959,L:-4.55343205,dL:19140.30268499,s:3.6,note:'楕円がやや細長いため、地球との接近距離が毎回変わり、約15〜17年ごとに「大接近」になります。'},
+ {n:'木星',c:'#dcab7b',kind:'p',a:5.202887,e:.04838624,i:1.30439695,O:100.47390909,w:14.72847983,L:34.39644051,dL:3034.74612775,s:8,note:'約12年で1周。夜空では、星座を1年にひとつずつ進んでいくように見えます。'},
+ {n:'土星',c:'#e8d59f',kind:'p',a:9.53667594,e:.05386179,i:2.48599187,O:113.66242448,w:92.59887831,L:49.95424423,dL:1222.49362201,s:7,ring:1,note:'約29.4年で1周。人の一生で2〜3回しか同じ場所に戻ってきません。'},
+ {n:'天王星',c:'#94d8de',kind:'p',a:19.18916464,e:.04725744,i:.77263783,O:74.01692503,w:170.9542763,L:313.23810451,dL:428.48202785,s:5.5,note:'約84年で1周。自転軸がほぼ横倒しのまま公転しています。'},
+ {n:'海王星',c:'#5b7cf0',kind:'p',a:30.06992276,e:.00859048,i:1.77004347,O:131.78422574,w:44.96476227,L:-55.12002969,dL:218.45945325,s:5.5,note:'約165年で1周。1846年に発見されてから、ちょうど1周したのは2011年でした。'}
+];
+/* 準惑星: 接触軌道要素 元期 JD 2461200.5 (2026年6月9日)。ケレス・ハウメア・マケマケ・エリスは JPL小天体データベース、冥王星は Minor Planet Center。
+   冥王星から外側(b:1)は、日心の要素を太陽系の重心基準に換算した値（周期は太陽と惑星の合計質量で計算）
+   (a AU, e, i, O=昇交点黄経, om=近日点引数, M=元期の平均近点角, ep=元期JD) */
+const D=[
+ {n:'ケレス',c:'#a6a29b',a:2.7655526,e:.0796923,i:10.5880278,O:80.2486268,om:73.2942145,M:274.4193464,ep:2461200.5,note:'火星と木星の間の小惑星帯でいちばん大きな天体。1801年に見つかった最初の小惑星で、軌道がいつも海王星より内側にある、ただ一つの準惑星です。'},
+ {n:'冥王星',c:'#d9b99b',b:1,a:39.4892604,e:.2490223,i:17.1406,O:110.30098,om:113.77497,M:53.22384,ep:2461200.5,s:2.8,note:'約248年で1周。軌道が17°傾いた細長い楕円で、1979〜1999年は海王星より太陽の近くにいました。2006年に惑星から準惑星に分類が変わりました。'},
+ {n:'ハウメア',c:'#d3dce8',b:1,a:43.1023965,e:.1950266,i:28.20483,O:121.94649,om:239.94711,M:224.07983,ep:2461200.5,note:'約283年で1周。約4時間で1回転するほど速く自転していて、細長いラグビーボールのような形をしています。環も見つかっています。'},
+ {n:'マケマケ',c:'#c98a6b',b:1,a:45.4985888,e:.160389,i:29.00208,O:79.44149,om:296.06496,M:171.14004,ep:2461200.5,note:'約307年で1周。2005年の復活祭（イースター）の直後に見つかり、イースター島の神話の創造神の名前が付けられました。'},
+ {n:'エリス',c:'#ece8df',b:1,a:67.8351192,e:.4384302,i:43.99296,O:35.97648,om:151.22126,M:210.88759,ep:2461200.5,note:'約558年で1周。軌道は44°も傾き、太陽から約38〜97.5天文単位の間を行き来します。今は最も遠い所の近く（約95天文単位）です。2005年の発見が「惑星とは何か」を決めるきっかけになりました。'}
+];
+const kepE=(M,e)=>{let E=e<.8?M:Math.PI;for(let k=0;k<12;k++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));return E};
+function at(p,E){
+  const xv=p.a*(Math.cos(E)-p.e),yv=p.a*Math.sqrt(1-p.e*p.e)*Math.sin(E),r=Math.hypot(xv,yv),u=Math.atan2(yv,xv)+p.g,cu=Math.cos(u),su=Math.sin(u);
+  const x=r*(p.cO*cu-p.sO*su*p.ci),y=r*(p.sO*cu+p.cO*su*p.ci),z=r*su*p.si;
+  return {r,x,y,z,pr:Math.hypot(x,y),lon:Math.atan2(y,x)};
+}
+D.forEach(d=>{const p=Object.assign({kind:'d',s:2.6},d);p.w=p.O+p.om;p.P=365.2568984*p.a**1.5/(p.b?Math.sqrt(MT):1);p.dL=360*36525/p.P;p.L=p.w+p.M+360*(J2000-p.ep)/p.P;B.push(p)});
+B.forEach((p,k)=>{p.T=360*36525/p.dL;p.inner=k<4;p.wob=p.b?4:k>4&&k<8?k-4:0;p.ci=Math.cos(p.i*rad);p.si=Math.sin(p.i*rad);p.cO=Math.cos(p.O*rad);p.sO=Math.sin(p.O*rad);p.g=(p.w-p.O)*rad;
+  p.path=Array.from({length:241},(_,j)=>at(p,j/240*2*Math.PI));p.maxPr=Math.max(...p.path.map(q=>q.pr))});
+const mAnom=(p,t)=>((((p.L+p.dL*t/36525-p.w)%360)+360)%360);
+const raw=(p,t)=>at(p,kepE(mAnom(p,t)*rad,p.e));
+/* 土星から外側の天体は、太陽と内側の巨大惑星の共通重心のまわりを回る。太陽はその重心のまわりで揺れるので、太陽から見た位置にその分を加える */
+const GMR=[1/1047.3486,1/3497.898,1/22902.98,1/19412.24];let wT=NaN,wP=null;
+function pos(p,t){const q=raw(p,t);if(!p.wob)return q;
+  if(t!==wT){wT=t;wP=[4,5,6,7].map(k=>raw(B[k],t))}
+  let x=0,y=0,z=0,m=1;for(let j=0;j<p.wob;j++){const g=GMR[j];x+=g*wP[j].x;y+=g*wP[j].y;z+=g*wP[j].z;m+=g}
+  x=q.x+x/m;y=q.y+y/m;z=q.z+z/m;const pr=Math.hypot(x,y);return {r:Math.hypot(pr,z),x,y,z,pr,lon:Math.atan2(y,x)}}
+/* 地球と月の共通重心から見た地球の位置（簡易な月の位置から） */
+function moonOff(t){const T=t/36525,s=x=>Math.sin(x*rad),c=x=>Math.cos(x*rad);
+  const l=218.32+481267.881*T+6.29*s(135+477198.87*T)-1.27*s(259.3-413335.36*T)+.66*s(235.7+890534.22*T)+.21*s(269.9+954397.74*T)-.19*s(357.5+35999.05*T)-.11*s(186.5+966404.03*T);
+  const b=5.13*s(93.3+483202.02*T)+.28*s(228.2+960400.89*T)-.28*s(318.3+6003.15*T)-.17*s(217.6-407332.21*T);
+  const hp=.9508+.0518*c(135+477198.87*T)+.0095*c(259.3-413335.36*T)+.0078*c(235.7+890534.22*T)+.0028*c(269.9+954397.74*T);
+  const d=-4.26352e-5/Math.sin(hp*rad)/82.30057;return [d*c(b)*c(l),d*c(b)*s(l),d*s(b)]}
+const km=au=>{const v=au*AU;return v>=1?v.toFixed(v<10?2:v<100?1:0)+'億km':Math.round(v*1e4).toLocaleString('ja-JP')+'万km'};
+const per=d=>{const y=d/365.25;return d<700?Math.round(d)+'日':y.toFixed(y<10?2:y<100?1:0)+'年'};
+const vel=(r,a)=>29.78*Math.sqrt(2/r-1/a);
+const vMean=p=>2*Math.PI*p.a*149597870.7/(p.T*86400)*(1-p.e**2/4-3*p.e**4/64-5*p.e**6/256);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EARTH=2;
+
+/* ---------- state ---------- */
+const now=()=>(Date.now()-EPOCH)/864e5;
+let t=now(),t0=t,playing=!reduce,sel=EARTH,spd=30,mode='comp',dw=true;
+const SPEEDS=[['1日',1],['1週間',7],['1か月',30],['1年',365.25],['10年',3652.5]];
+const MODES=[['見やすく','comp'],['実際の比率','real'],['内側の4つ','inner']];
+const CAP={comp:'距離は縮めて表示・天体をタップで選択',real:'実際の比率。内側の惑星は太陽のすぐそば',inner:'水星から火星までを実際の比率で拡大'};
+let hw=0,hh=0;
+const cap=()=>{const h=$('#hint');h.textContent=CAP[mode];hw=h.offsetWidth;hh=h.offsetHeight};
+const setPressed=(el,v)=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(v)));
+const segs=(el,list,cur,fn)=>{el.innerHTML=list.map(([l,v])=>`<button data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;setPressed(el,b.dataset.v);fn(b.dataset.v)}};
+segs($('#speed'),SPEEDS,spd,v=>spd=+v);
+segs($('#scale'),MODES,mode,v=>{mode=v;cap();if(v==='inner'&&!B[sel].inner)select(EARTH);else draw()});
+$('#dwBtn').onclick=()=>{dw=!dw;$('#dwBtn').setAttribute('aria-pressed',dw);if(!dw&&B[sel].kind==='d')select(EARTH);else draw()};
+const chip=p=>{const k=B.indexOf(p);return `<button data-k="${k}" aria-pressed="${k===sel}"><span class="dot" style="background:${p.c}"></span>${p.n}</button>`};
+$('#chips').innerHTML=B.filter(p=>p.kind==='p').map(chip).join('')+'<span class="lab">準惑星</span>'+B.filter(p=>p.kind==='d').map(chip).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(b)select(+b.dataset.k)};
+const set=(id,v,html)=>{const el=$(id);if(el.__v!==v){el.__v=v;html?el.innerHTML=v:el.textContent=v}};
+function fill(k){const p=B[k];
+  $('#pDot').style.background=p.c;set('#pName',p.n);set('#pKind',p.kind==='p'?'惑星':'準惑星');set('#pNote',p.note);
+  set('#pT',per(p.T));set('#pA',p.a.toFixed(3)+' AU');set('#pE',p.e.toFixed(3));set('#pI',p.i.toFixed(1)+'°');
+  set('#pPeri',km(p.a*(1-p.e)));set('#pAph',km(p.a*(1+p.e)));set('#pS',k===EARTH?'':per(1/Math.abs(1/p.T-1/B[EARTH].T)));
+  document.querySelectorAll('.noE').forEach(el=>el.hidden=k===EARTH)}
+function select(k,quiet){sel=k;const p=B[k];
+  if(p.kind==='d'&&!dw){dw=true;$('#dwBtn').setAttribute('aria-pressed',true)}
+  if(mode==='inner'&&!p.inner){mode='comp';setPressed($('#scale'),'comp');cap()}
+  $('#chips').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k));
+  fill(k);cc={};ev={};draw();
+  if(!quiet)$('#live').textContent=`${p.n}（${p.kind==='p'?'惑星':'準惑星'}）。公転周期 ${per(p.T)}、平均距離 ${p.a.toFixed(2)} AU。`}
+$('#play').onclick=()=>{playing=!playing;$('#play').textContent=playing?'一時停止':'再生'};
+$('#play').textContent=playing?'一時停止':'再生';
+$('#today').onclick=()=>{t=t0=now();draw()};
+
+/* ---------- orrery ---------- */
+const cv=$('#orr'),ctx=cv.getContext('2d');let W=0,H=0,pts=[],hits=[],used=[],lines=[],labs=[];
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const stars=Array.from({length:220},()=>({x:rnd(),y:rnd(),s:rnd()*1.3+.3,a:rnd()*.6+.2}));
+let R=0,CX=0,CY=0,RM=30.6,KX=.45,cc={},ev={};
+const map=r=>mode==='comp'?R*Math.pow(r/RM,KX):R*r/RM;
+const xy=q=>{const d=map(q.pr);return [CX+d*Math.cos(q.lon),CY-d*Math.sin(q.lon)]};
+const hit=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
+const area=(a,b)=>Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+function segBox(s,b){let t0=0,t1=1;const dx=s[2]-s[0],dy=s[3]-s[1];   /* 線分と長方形が交わるか */
+  for(const [p,q] of [[-dx,s[0]-b[0]],[dx,b[0]+b[2]-s[0]],[-dy,s[1]-b[1]],[dy,b[1]+b[3]-s[1]]]){
+    if(!p){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}
+  return t0<t1}
+const cr=(a,b,c,d,e,f)=>(c-a)*(f-b)-(d-b)*(e-a);
+const segX=(s,u)=>cr(s[0],s[1],s[2],s[3],u[0],u[1])*cr(s[0],s[1],s[2],s[3],u[2],u[3])<0&&cr(u[0],u[1],u[2],u[3],s[0],s[1])*cr(u[0],u[1],u[2],u[3],s[2],s[3])<0;
+function body(o,p){const r=o.r;
+  if(p.ring){ctx.strokeStyle='rgba(232,213,159,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(o.x,o.y,r*2,r*.7,-.4,0,7);ctx.stroke()}
+  const gr=ctx.createRadialGradient(o.x-r*.4,o.y-r*.4,0,o.x,o.y,r);gr.addColorStop(0,'#fff');gr.addColorStop(.35,p.c);gr.addColorStop(1,shade(p.c));
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(o.x,o.y,r,0,7);ctx.fill()}
+function draw(){
+  if(!W)return;ctx.clearRect(0,0,W,H);
+  R=Math.max(40,Math.min(W,H-44)/2-22);CX=W/2;CY=H/2+22;
+  const vis=B.filter(p=>mode==='inner'?p.inner:dw||p.kind==='p');
+  RM=mode==='inner'?1.7:Math.max(...vis.map(p=>p.maxPr));KX=Math.log(.14)/Math.log(.387/RM);
+  for(const s of stars){ctx.fillStyle=`rgba(255,255,255,${s.a})`;ctx.fillRect(s.x*W,s.y*H,s.s,s.s)}
+  for(const p of vis){const on=p===B[sel];ctx.beginPath();p.path.forEach((q,j)=>{const [x,y]=xy(q);j?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    ctx.setLineDash(p.kind==='d'&&!on?[3,4]:[]);ctx.strokeStyle=on?p.c:p.kind==='d'?'rgba(255,255,255,.15)':'rgba(255,255,255,.18)';ctx.lineWidth=on?2:1;ctx.stroke()}
+  ctx.setLineDash([]);
+  const sr=Math.max(6,Math.min(30,map(.307)*.6)),g=ctx.createRadialGradient(CX,CY,0,CX,CY,sr);
+  g.addColorStop(0,'#fff6d6');g.addColorStop(.3,'#ffcf5a');g.addColorStop(1,'rgba(255,170,40,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(CX,CY,sr,0,7);ctx.fill();
+  const z=mode==='inner'?1.6:mode==='real'?.6:1;
+  pts=vis.map(p=>{const q=pos(p,t),[x,y]=xy(q);return {k:B.indexOf(p),q,x,y,r:p.s*z}});
+  const sp=pts.find(o=>o.k===sel),ep=pts.find(o=>o.k===EARTH);let peri=null;
+  if(sp){const p=B[sel],[x,y]=xy(at(p,0));peri={x,y,r:3,k:null};
+    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
+    if(ep&&sel!==EARTH){ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ep.x,ep.y);ctx.lineTo(sp.x,sp.y);ctx.stroke();ctx.setLineDash([])}}
+  ctx.font='700 22px "Zen Kaku Gothic New",sans-serif';const dW=Math.max(ctx.measureText(fmt(t)).width,112);
+  used=[{b:[CX-sr,CY-sr,sr*2,sr*2],k:-1},{b:[0,0,dW+26,66],k:-1},{b:[W-18-hw,H-12-hh,hw+8,hh+4],k:-1}];hits=[];lines=[];labs=[];
+  for(const o of pts){const r=o.r;used.push({b:[o.x-r-3,o.y-r-3,r*2+6,r*2+6],k:o.k});
+    if(B[o.k].ring)used.push({b:[o.x-r*1.9-2,o.y-r*1.05-2,r*3.8+4,r*2.1+4],k:o.k});
+    if(o.k===sel)used.push({b:[o.x-r-8,o.y-r-8,r*2+16,r*2+16],k:o.k})}
+  for(const o of pts)if(o.k!==sel)body(o,B[o.k]);
+  if(mode==='real'){ctx.fillStyle='#fff6d6';ctx.beginPath();ctx.arc(CX,CY,2.5,0,7);ctx.fill()}
+  if(sp){body(sp,B[sel]);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sp.x,sp.y,sp.r+6,0,7);ctx.stroke()}
+  FS=W<500?13:14;ctx.font=FS+'px "Zen Kaku Gothic New",sans-serif';
+  if(peri)used.push({b:[peri.x-5,peri.y-5,10,10],k:-3});
+  const dc=o=>Math.hypot(o.x-CX,o.y-CY);done=new Set();
+  todo=pts.filter(o=>o.k===sel||dc(o)>=sr+6).sort((a,b)=>(b.k===sel)-(a.k===sel)||dc(a)-dc(b));
+  const miss=todo.filter(o=>!place(o));for(const o of miss)repair(o);
+  if(peri)place(peri,'近日点');
+  for(const L of labs){if(L.l){L.l.k=L.k;lines.push(L.l)}if(L.k!=null)hits.push({b:L.b,k:L.k})}
+  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1;ctx.beginPath();for(const l of lines){ctx.moveTo(l[0],l[1]);ctx.lineTo(l[2],l[3])}ctx.stroke();
+  for(const l of labs)label(l.s,l.x,l.y,l.c);
+  prevC={};for(const L of labs)if(L.k!=null)prevC[L.k]=L.id;
+  info();
+}
+/* 名前ラベルの置き場所。候補は天体のすぐ隣の8か所と、引き出し線つきの16方向×6段。
+   ほかのラベル・天体・環・線と重なる候補は使わず、残りから「近い・線が短い・外向き・まだ名前のない天体のそばをふさがない・前の画面と同じ」ほど良いものを選ぶ。
+   置けなかった天体は、じゃまになっているラベルを1つ別の所へ動かして置けないか試す。 */
+let FS=14,prevC={},todo=[],done=new Set();
+const DP=[0,1,2,3,4.5,6,7,8,9],SLOT=[];for(let n=1;n<=6;n++)for(let j=0;j<16;j++)SLOT.push([j,n,3+n*4+DP[j>8?16-j:j]]);SLOT.sort((a,b)=>a[2]-b[2]);
+function cands(o,s){
+  const isB=o.k!=null,on=isB&&o.k===sel,ring=isB&&B[o.k].ring,w=ctx.measureText(s).width,bl=FS*.36,C=[],
+    g=o.r+(on?9:5),gx=ring?Math.max(g,o.r*1.9+5):g,gy=ring?Math.max(g,o.r*1.05+5):g;
+  const add=(x,y,cen,pen,id,ld)=>{if(cen)x=Math.min(Math.max(x,4),W-4-w);C.push({x,y,w,pen,id,ld})};
+  add(o.x+gx+2,o.y+bl,0,0,'E');add(o.x-gx-2-w,o.y+bl,0,0,'W');add(o.x-w/2,o.y-gy-5,1,1,'N');add(o.x-w/2,o.y+gy+FS,1,1,'S');
+  add(o.x+gx*.8+2,o.y-gy*.8-5,0,2,'NE');add(o.x+gx*.8+2,o.y+gy*.8+FS,0,2,'SE');add(o.x-gx*.8-2-w,o.y-gy*.8-5,0,2,'NW');add(o.x-gx*.8-2-w,o.y+gy*.8+FS,0,2,'SW');
+  if(isB){const a0=Math.atan2(o.y-CY,o.x-CX),D=Math.max(gx,gy);
+    for(const [j,n,pen] of SLOT){const a=a0+j*Math.PI/8,vx=Math.cos(a),vy=Math.sin(a),d=D+n*15,ax=o.x+vx*d,ay=o.y+vy*d,id='L'+j+'.'+n;
+      if(Math.abs(vx)>=Math.abs(vy)*.5)add(vx>=0?ax+2:ax-w-2,ay+bl,0,pen,id,1);else add(ax-w/2,vy<0?ay-5:ay+FS,1,pen,id,1)}}
+  return C}
+const boxOf=c=>[c.x-2,c.y-FS,c.w+4,FS+5];
+function leadOf(o,c,b){if(!c.ld)return null;
+  const ex=Math.min(Math.max(o.x,b[0]),b[0]+b[2]),ey=Math.min(Math.max(o.y,b[1]),b[1]+b[3]),L=Math.hypot(ex-o.x,ey-o.y)||1,s0=o.r+(o.k===sel?7.5:2);
+  return [o.x+(ex-o.x)/L*s0,o.y+(ey-o.y)/L*s0,ex,ey]}
+const dSeg=(q,l)=>{const dx=l[2]-l[0],dy=l[3]-l[1],u=Math.max(0,Math.min(1,((q.x-l[0])*dx+(q.y-l[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(l[0]+dx*u-q.x,l[1]+dy*u-q.y)};
+const out=b=>b[0]<2||b[1]<2||b[0]+b[2]>W-2||b[1]+b[3]>H-2;
+/* 重なりの点数（0なら置ける） */
+function stat(o,b,l,lim=Infinity){let v=0;
+  for(const u of used){if(v>lim)return v;if(u.k===o.k)continue;if(hit(u.b,b))v+=50+area(u.b,b);
+    if(l&&segBox(l,u.b)){const ins=o.x>=u.b[0]&&o.x<=u.b[0]+u.b[2]&&o.y>=u.b[1]&&o.y<=u.b[1]+u.b[3];
+      /* 天体どうしが重なって見えるときは、線が相手の円を横切らなければよい */
+      if(!ins)v+=30;else if(u.k>=0){const q=pts.find(p=>p.k===u.k);if(q&&dSeg(q,l)<q.r+1)v+=30}}}
+  return v}
+const clash=(L,b,l)=>hit(L.b,b)||L.l&&segBox(L.l,b)||l&&(segBox(l,L.b)||L.l&&segX(l,L.l));
+function conf(o,b,l,lim=Infinity){if(out(b))return Infinity;let v=stat(o,b,l,lim);
+  for(const L of labs){if(v>lim)return v;if(hit(L.b,b))v+=50+area(L.b,b);if(L.l&&segBox(L.l,b))v+=40;if(l&&(segBox(l,L.b)||L.l&&segX(l,L.l)))v+=30}
+  return v}
+/* 好ましさの点数（小さいほど良い） */
+function pen(o,c,b,l){let p=c.pen-(prevC[o.k]===c.id?4:0);
+  for(const q of todo){if(q===o)continue;const free=!done.has(q.k),
+    d=Math.hypot(Math.max(b[0]-q.x,0,q.x-b[0]-b[2]),Math.max(b[1]-q.y,0,q.y-b[1]-b[3]))-q.r;
+    if(d<12)p+=(12-d)*(free?1.5:1);
+    if(l&&free){const e=dSeg(q,l)-q.r;if(e<8)p+=(8-e)*.6}}
+  return p}
+function place(o,s,strict){s=s||B[o.k].n;const force=!strict&&o.k===sel;let best=null,bv=Infinity,bp=Infinity;
+  for(const c of cands(o,s)){if(!bv&&c.pen-(prevC[o.k]===c.id?4:0)>=bp){if(c.pen-4>=bp)break;continue}
+    const b=boxOf(c),l=leadOf(o,c,b),v=conf(o,b,l,force?bv:0);
+    if(v===Infinity||v&&!force||v>bv)continue;const p=pen(o,c,b,l);if(v<bv||p<bp){best={c,b,l,p};bv=v;bp=p}}
+  if(!best)return false;commit(o,s,best);return true}
+function commit(o,s,{c,b,l,p}){
+  labs.push({s,p,x:c.x,y:c.y,c:o.k==null?'#a3a9c2':o.k===sel?'#fff':B[o.k].kind==='d'?'#b4b9cc':'#d6daeb',b,k:o.k,l,id:c.id,o});if(o.k!=null)done.add(o.k)}
+/* じゃまになっているラベルを2つまで別の所へ動かして置き直す（いちばん自然になる組み合わせを選ぶ） */
+function repair(o){const s=B[o.k].n,base=labs,bd=done;let tries=0,best=null,bp=Infinity;
+  for(const e of cands(o,s).sort((a,b)=>a.pen-b.pen).map(c=>{const b=boxOf(c);return {c,b,l:leadOf(o,c,b)}})){const {b,l}=e;
+    if(out(b)||stat(o,b,l))continue;
+    const S=base.filter(L=>clash(L,b,l));
+    if(S.length>2||S.some(L=>L.k==null))continue;
+    if(++tries>40)break;S.sort((a,b)=>(b.k===sel)-(a.k===sel));
+    labs=base.filter(L=>!S.includes(L));done=new Set(bd);S.forEach(L=>done.delete(L.k));e.p=pen(o,e.c,b,l);commit(o,s,e);
+    if(S.every(L=>place(L.o,L.s,1))){const p=labs.slice(-S.length-1).reduce((a,L)=>a+L.p*(L.k===sel?2:1),0)-S.reduce((a,L)=>a+L.p*(L.k===sel?2:1),0);
+      if(p<bp){bp=p;best={labs,done}}}}
+  if(best){labs=best.labs;done=best.done;return true}
+  labs=base;done=bd;return false}
+function shade(c){const n=parseInt(c.slice(1),16);return `rgb(${(n>>16)*.35|0},${(n>>8&255)*.35|0},${(n&255)*.35|0})`}
+function label(s,x,y,col){ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#07080f';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+const fmt=x=>{const d=new Date(EPOCH+x*864e5);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
+const dayNo=x=>{const d=new Date(EPOCH+x*864e5);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
+const dist3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+/* 次の最接近: 1日きざみで地球との距離の極小を探し、前後3点の放物線で時刻を詰める */
+function nextClose(){
+  if(cc.k===sel&&t>=cc.from&&t<cc.at)return cc;
+  const p=B[sel],E=B[EARTH],dist=x=>dist3(pos(p,x),pos(E,x)),lim=1.3/Math.abs(1/p.T-1/E.T)+5;
+  let a=dist(t-1),b=dist(t);
+  for(let i=1;i<lim;i++){const c=dist(t+i);
+    if(b<a&&b<=c){const den=a-2*b+c,tm=t+i-1+(den>0?.5*(a-c)/den:0);if(tm>t)return cc={k:sel,from:t,at:tm,d:dist(tm)}}
+    a=b;b=c}
+  return cc={k:sel,from:t,at:t+lim,d:dist(t+lim)};
+}
+/* 木星〜海王星の近日点・遠日点（1000〜3000年）。惑星どうしが引き合って軌道がわずかに揺らぐため、平均軌道要素からでは日付が数週間ずれる。
+   惑星の動きの理論VSOP87D（Bretagnon & Francou 1988）の全項で、太陽からの距離が最小・最大になる日時を前もって求めた表。
+   [最初の日時（2000年1月1日12時からの日数）, 最初が近日点なら1・遠日点なら-1, 間隔1つの桁数, 次との間隔を0.01日単位の36進数で並べたもの] */
+const APS={
+  4:[-364204.37,1,4,'4o474nig4n5f4mz54mcl4mwk4mxl4n1a4ndq4nd94nzb4nnd4n6z4n1j4mcu4mve4mx34my64nc84nc64nur4nqf4n834n5a4md24mw04mx94muk4nc24na84noc4ntp4n874n7f4mgy4mv64mxq4ms34na04n9r4nir4nuj4na24n8x4mli4mvr4mx64mpj4n8q4n7h4ne64nv54n9r4nbh4msa4mvp4myl4mmt4n6k4n6c4n944nu04naw4nbm4n0b4mwt4my94mmp4n3t4n4x4n6r4nra4nbe4ncz4n7b4mxw4mz04ml64n1w4n3j4n3s4npr4nbb4ndk4nga4mye4mzw4ml84myb4n2i4n1n4nmg4ncb4ndw4nn24n124n014mm24mw94n0q4n0n4njh4nbv4nef4ntr4n284n1h4mn04msn4n0l4myv4ngu4nd14ndr4nzi4n4z4n1f4mp44mp84mz34myp4nd84ncz4nep4o2m4n844n3f4mqj4mmp4my64mxi4nal4ncw4ndz4o5d4nb44n3r4mud4mii4my44mxo4n6l4ndw4ndj4o4j4nfp4n4r4mwh4mgk4mws4mxd4n3x4ncv4ndl4o2v4nj14n6r4mzu4me44mwu4mwx4n064nd64nc74nyi4no34n6o4n364me84mvs4mxz4mwv4nby4nbw4nsv4nr34n8m4n584mf54mw64mx14muf4nb74na14no34ntp4n8p4n8f4mi74mvm4my64mqu4n9q4n984nhd4nvc4n9x4n9c4moc4mvo4mxx4mpm4n7c4n7n4ndg4nu74nad4nbh4mti4mws4myc4mnd4n6e4n5q4n964nts4nad4ncb4n1x4mwe4mz14mmh4n324n524n5m4nr14nbv4ncl4n9f4myg4myw4mma4n0y4n2w4n3j4noh4nba4ndq4ngr4mz74n0i4mm04myc4n2e4n0z4nlq4nc64nd74nob4n124n064mnd4muv4n114n0g4nhz4nck4ne54ntp4n3f4n1o4mnu4msj4mzt4myo4nfi4nc44ndx4nzo4n564n2k4mqj4mom4mzp4my54nbo4nd74ndj4o2b4n8z4n2s4msh4mmf4my14my54n8v4nci4ne64o4c4nbl4n4s4muu4miz4my04mx14n5n4nd54ncx4o484ng84n4u4mym4mh04mwv4mxt4n204ncm4nd24o164nk14n6o4n0i4mfw4mwv4mx04mzt4nc94nbr4ny14no04n754n454mf04mw74mxq4mvr4nc14nb94nrn4nsd4n8d4n5y4mhv4mvn4mxm4mtp'],
+  5:[-364691.63,1,4,'bir8blzjbinubfxbbh9ibmzibj13bgddbg6gbnjabjbrbgr5bffzbny2bk98bh39beurbnaqblk5bhkcbewybm4lbndbbhrqbenkbkslbpakbi8bbeombju5bq13bic8bewdbjjybqgjbiitbev7biyvbqbnbivjbf8lbiqgbpp1biuobfkbbiefbp02bj85bg55bhpebnotbjkebh0abh4fbmflbk34bhr8bgcebko3bkyabipfbfzubixiblrgbivlbftybhlfbn2sbj12bfz4bg5ubnpbbjdrbgowbfd4bo1vbjvfbgwwbeonbnv8blcnbhdubeaxbmclbn7lbht9beekbl06bp66bi05bebsbjx0bqetbicbbenybjcibqq7biepbes2bj0gbqyobiqnbey9bijebqa4biw8bfiobif8bpg4bj19bfxtbhpqbobcbjq6bgt7bgyxbmnobk38bhn8bgeabl76bkwvbiasbfr3bjbiblwdbiw8bfojbhq1bmvdbiwjbfuobgd5bnvabjf5'],
+  6:[-365015.46,-1,4,'wgybx5jcwq31wy49wwduwrazx9pqwds4xilrw6dexm0mw473xis2wc2xxadewrulwrloxc2jwavtxot1w42rxogiw7dlxhf4wgo3x3afwu97wrnsx7sewfw6xcbwwgqaxfurwdrkxgaswig1xawgwnpqwzkiwz4fwq7px7powfc4xizkw7kmxoiyw74f'],
+  7:[-344111.58,1,5,'1sllg1sy0n1t4wl1t1m11stdm1sf4s1sxbl1sydu1t8tc1kwkn1sviv1t3d91t5tl1srkd1skrs1sun01t19p1t6v11sxbf1sp6h1sodd1t5kw1t4kd']};
+for(const k in APS){const [x0,s0,w,d]=APS[k];let X=Math.round(x0*100),s=s0;const a=[{x:x0,s}];
+  for(let i=0;i<d.length;i+=w){X+=parseInt(d.substr(i,w),36);s=-s;a.push({x:X/100,s})}B[k].aps=a}
+/* 近日点・遠日点: 平均近点角から目安を出し、木星〜海王星は上の表から選ぶ。地球は月の影響、表の範囲外の土星から外側は太陽の揺れを入れて距離の極値を探し直す */
+const rS=(p,x)=>{if(p.n!=='地球')return pos(p,x).r;const q=raw(p,x),m=moonOff(x);return Math.hypot(q.x+m[0],q.y+m[1],q.z+m[2])};
+function gold(p,a,b,s){for(let i=0;i<70&&b-a>.004;i++){const m1=b-(b-a)*.618,m2=a+(b-a)*.618;if(s*rS(p,m1)<s*rS(p,m2))b=m2;else a=m1}return (a+b)/2}
+function refine(p,x,s){
+  if(p.n==='地球')return gold(p,x-4,x+4,s);
+  const A=p.aps;if(A&&x>A[0].x-p.T/4&&x<A[A.length-1].x+p.T/4){let b=null;
+    for(const q of A)if(q.s===s&&(!b||Math.abs(q.x-x)<Math.abs(b.x-x)))b=q;if(b&&Math.abs(b.x-x)<p.T/4)return b.x}
+  if(!p.wob)return x;
+  const h=p.T/10,st=p.T/1500;let bx=x,bv=Infinity;
+  for(let y=x-h;y<=x+h;y+=st){const v=s*rS(p,y);if(v<bv){bv=v;bx=y}}
+  return gold(p,bx-st,bx+st,s)}
+function events(){const p=B[sel];if(ev.k===sel&&t>=ev.from&&t<ev.tp&&t<ev.ta)return ev;
+  const T=p.T,p0=t-mAnom(p,t)/360*T,a0=p0+T/2;
+  const pe=[-1,0,1,2].map(n=>refine(p,p0+n*T,1)),ap=[-1,0,1].map(n=>refine(p,a0+n*T,-1));
+  return ev={k:sel,from:t,tp:pe.find(x=>x>t),prev:pe.filter(x=>x<=t).pop(),ta:ap.find(x=>x>t)}}
+const fE=(x,p)=>{const d=new Date(EPOCH+x*864e5),y=d.getFullYear();
+  return `<span class="nw">${x-t>=3652.5?y+'年':p.T<1826?`${y}年${d.getMonth()+1}月${d.getDate()}日`:`${y}年${d.getMonth()+1}月`}ごろ</span>`};
+function info(){
+  set('#dateTxt',fmt(t));
+  const dd=Math.round(dayNo(t)-dayNo(t0)),ad=Math.abs(dd);
+  set('#dateRel',!dd?'今日':(dd>0?'今日から':'今日より')+(ad<365?ad+'日':(ad/365.25).toFixed(1)+'年')+(dd>0?'後':'前'));
+  const p=B[sel],q=pos(p,t),e=events(),f=Math.min(.999,Math.max(0,(t-e.prev)/(e.tp-e.prev)));
+  set('#pR',km(q.r));set('#pV','秒速 '+vel(q.r,p.a).toFixed(1)+' km');
+  $('#pFill').style.width=(f*100).toFixed(1)+'%';
+  const P=fE(e.tp,p),A=fE(e.ta,p);
+  set('#pProg',`近日点を過ぎて1周の${Math.floor(f*100)}%。`+(e.ta<e.tp?`次の遠日点は${A}、近日点は${P}。`:`次の近日点は${P}、遠日点は${A}。`),1);
+  if(sel!==EARTH){const c=nextClose();set('#pD',km(dist3(q,pos(B[EARTH],t))));set('#pC',fmt(c.at)+'ごろ');set('#pCd',km(c.d))}
+}
+cv.onclick=e=>{const bb=cv.getBoundingClientRect(),x=e.clientX-bb.left,y=e.clientY-bb.top;let best=null,bd=Infinity;
+  pts.forEach(o=>{const d=Math.hypot(o.x-x,o.y-y);if(d<=o.r+5&&d<bd){bd=d;best=o.k}});if(best!==null)return select(best);
+  const hl=hits.find(h=>x>=h.b[0]&&x<=h.b[0]+h.b[2]&&y>=h.b[1]&&y<=h.b[1]+h.b[3]);if(hl)return select(hl.k);
+  bd=26;pts.forEach(o=>{const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=o.k}});if(best!==null)select(best)};
+function sizeO(){const dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);cap();draw()}
+new ResizeObserver(sizeO).observe(cv);
+
+/* ---------- card height (wide screens): keep it the same for every body so the page does not jump ---------- */
+const card=$('#card');let cardW=-1;
+function fitCard(){card.style.minHeight='';if(innerWidth<=900)return;
+  card.style.alignSelf='start';let mx=0;
+  for(let k=0;k<B.length;k++){fill(k);document.querySelectorAll('.noE').forEach(el=>el.hidden=false);mx=Math.max(mx,card.offsetHeight)}
+  card.style.alignSelf='';fill(sel);info();card.style.minHeight=Math.ceil(mx)+'px'}
+new ResizeObserver(()=>{if(card.clientWidth!==cardW){cardW=card.clientWidth;fitCard()}}).observe(card);
+
+/* ---------- law 1 ---------- */
+const s1=$('#law1');let e1=+$('#eIn').value;
+const PRE=['地球','火星','水星','冥王星','エリス'].map(n=>[n,+B.find(p=>p.n===n).e.toFixed(3)]).concat([['ハレー彗星',.967]]);
+$('#ePre').innerHTML=PRE.map(([n,v])=>`<button data-v="${v}">${n} ${v}</button>`).join('');
+$('#ePre').onclick=e=>{const b=e.target.closest('button');if(b){$('#eIn').value=b.dataset.v;e1=+b.dataset.v;draw1()}};
+$('#eIn').oninput=e=>{e1=+e.target.value;draw1()};
+function draw1(){const W1=s1.clientWidth,H1=s1.clientHeight;if(!W1)return;
+  const a=Math.min(W1/2-40,H1/2-30),b=a*Math.sqrt(1-e1*e1),c=a*e1,cx=W1/2,cy=H1/2;
+  const pA=cx+a,aA=cx-a,cl=(x,h)=>Math.min(Math.max(x,h+4),W1-h-4);
+  s1.innerHTML=`<circle cx="${cx}" cy="${cy}" r="${a}" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 6"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="${a}" ry="${b}" fill="rgba(229,101,63,.08)" stroke="#e5653f" stroke-width="2.5"/>
+  <line x1="${aA}" y1="${cy}" x2="${pA}" y2="${cy}" stroke="rgba(255,255,255,.18)"/>
+  <circle cx="${cx-c}" cy="${cy}" r="4" fill="none" stroke="#a3a9c2" stroke-width="1.5"/>
+  <circle cx="${cx+c}" cy="${cy}" r="12" fill="#ffcf5a"/><circle cx="${cx+c}" cy="${cy}" r="20" fill="#ffcf5a" opacity=".2"/>
+  <circle cx="${pA}" cy="${cy}" r="6" fill="#fff"/><circle cx="${aA}" cy="${cy}" r="6" fill="#bdb6ab"/>
+  <text x="${cl(cx+c,42)}" y="${cy+40}" text-anchor="middle">太陽（焦点）</text>
+  ${c>=50?`<text x="${cl(cx-c,49)}" y="${cy+40}" text-anchor="middle" style="fill:#a3a9c2">もう一つの焦点</text>`:''}
+  <text x="${Math.min(pA,W1-8)}" y="${cy-16}" text-anchor="end">近日点</text><text x="${Math.max(aA,8)}" y="${cy-16}">遠日点</text>`;
+  $('#eVal').textContent=e1.toFixed(3);const r=(1+e1)/(1-e1);
+  $('#eRatio').textContent=r<100?r.toFixed(2)+' 倍':Math.round(r)+' 倍';$('#eSun').textContent=(r*r<1000?(r*r).toFixed(2):Math.round(r*r))+' 倍'}
+new ResizeObserver(draw1).observe(s1);
+
+/* ---------- law 2 ---------- */
+const c2=$('#law2'),x2=c2.getContext('2d');let W2=0,H2=0,m2=0;const e2=.6,N=12;
+function draw2(){if(!W2)return;x2.clearRect(0,0,W2,H2);
+  const a=Math.min(W2/2-24,(H2/2-20)/Math.sqrt(1-e2*e2)),b=a*Math.sqrt(1-e2*e2),cx=W2/2,cy=H2/2,fx=cx+a*e2;
+  const P2=M=>{const E=kepE(M,e2);return [cx+a*Math.cos(E),cy-b*Math.sin(E)]};
+  for(let k=0;k<N;k++){x2.beginPath();x2.moveTo(fx,cy);for(let j=0;j<=24;j++){const [x,y]=P2((k+j/24)/N*2*Math.PI);x2.lineTo(x,y)}x2.closePath();
+    x2.fillStyle=k%2?'rgba(111,178,255,.22)':'rgba(255,207,90,.22)';x2.fill();x2.strokeStyle='rgba(255,255,255,.25)';x2.lineWidth=1;x2.stroke()}
+  x2.beginPath();x2.ellipse(cx,cy,a,b,0,0,7);x2.strokeStyle='#e9ecf7';x2.lineWidth=2;x2.stroke();
+  x2.fillStyle='#ffcf5a';x2.beginPath();x2.arc(fx,cy,10,0,7);x2.fill();
+  const [px,py]=P2(m2);x2.strokeStyle='#fff';x2.beginPath();x2.moveTo(fx,cy);x2.lineTo(px,py);x2.stroke();
+  x2.fillStyle='#5aa8ff';x2.beginPath();x2.arc(px,py,7,0,7);x2.fill()}
+function size2(){const dpr=devicePixelRatio||1;W2=c2.clientWidth;H2=c2.clientHeight;c2.width=Math.round(W2*dpr);c2.height=Math.round(H2*dpr);x2.setTransform(dpr,0,0,dpr,0,0);draw2()}
+new ResizeObserver(size2).observe(c2);
+/* 画面の解像度が変わったら（別のモニターへ移したときなど）描き直す */
+const watchDpr=()=>matchMedia(`(resolution: ${devicePixelRatio||1}dppx)`).addEventListener('change',()=>{sizeO();size2();watchDpr()},{once:true});watchDpr();
+
+/* ---------- law 3 ---------- */
+const s3=$('#law3');let la=+$('#aIn').value;
+$('#aIn').oninput=e=>{la=+e.target.value;draw3()};
+function draw3(){const W3=s3.clientWidth,H3=s3.clientHeight;if(!W3)return;const narrow=W3<520;
+  const m={l:50,r:70,t:22,b:44},X=v=>m.l+(Math.log10(v)+.6)/2.6*(W3-m.l-m.r),Y=v=>H3-m.b-(Math.log10(v)+1)/4*(H3-m.t-m.b);
+  const xt=narrow?[1,10,100]:[.5,1,2,5,10,20,50,100],yt=narrow?[1,10,100,1000]:[.5,1,5,10,50,100,500];
+  let h=xt.map(v=>`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H3-m.b}" stroke="rgba(255,255,255,.08)"/><text x="${X(v)}" y="${H3-m.b+20}" text-anchor="middle" style="fill:#a3a9c2">${v}</text>`).join('')
+   +yt.map(v=>`<line x1="${m.l}" x2="${W3-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${m.l-8}" y="${Y(v)+5}" text-anchor="end" style="fill:#a3a9c2">${v}</text>`).join('');
+  const trend=[X(.25),Y(.125),X(100),Y(1000)];
+  h+=`<line x1="${trend[0]}" y1="${trend[1]}" x2="${trend[2]}" y2="${trend[3]}" stroke="#ffcf5a" stroke-width="1.5" opacity=".6"/>`;
+  h+=`<text x="${W3-m.r}" y="${H3-8}" text-anchor="end" style="fill:#a3a9c2">平均距離 a（AU）</text><text x="${m.l}" y="${m.t-6}" style="fill:#a3a9c2">周期 T（年）</text>`;
+  /* ラベル: 点の右下・左上などから、ほかのラベル・点・直線・引き出し線と重ならない所を選ぶ。置き場所の少ない（混んでいる）天体から順に決める */
+  const P=[...B].sort((p,q)=>p.a-q.a).map(p=>({p,x:X(p.a),y:Y(p.T/365.25),r:p.kind==='p'?7:6}));
+  const obs=P.map(o=>[o.x-o.r-2,o.y-o.r-2,o.r*2+4,o.r*2+4]);obs.push([m.l-2,m.t-21,104,19]);
+  const lns=[];let dots='',labs3='',lead3='';
+  const cand=o=>{const w=o.p.n.length*14,C=[[o.x+9,o.y+18],[o.x-9-w,o.y-8],[o.x+o.r+5,o.y+5],[o.x-o.r-5-w,o.y+5],[o.x-w/2,o.y+o.r+18],[o.x-w/2,o.y-o.r-6]];
+    for(let n=1;n<=8;n++)C.push([o.x+o.r+5+n*16,o.y+5,1],[o.x-o.r-5-w-n*16,o.y+5,1],[o.x+9,o.y+18+n*20,1],[o.x-9-w,o.y-8-n*20,1],[o.x+9,o.y-8-n*20,1],[o.x-9-w,o.y+18+n*20,1]);
+    return C.map(c=>({c,b:[c[0]-2,c[1]-17,w+4,22]}))};
+  const leader=(o,c,b)=>{if(!c[2])return null;const ex=Math.min(Math.max(o.x,b[0]),b[0]+b[2]),ey=Math.min(Math.max(o.y,b[1]),b[1]+b[3]),L=Math.hypot(ex-o.x,ey-o.y)||1;return [o.x+(ex-o.x)/L*(o.r+2),o.y+(ey-o.y)/L*(o.r+2),ex,ey]};
+  const bad=(o,{c,b})=>{if(b[0]<m.l||b[1]<2||b[0]+b[2]>W3-2||b[1]+b[3]>H3-m.b-2)return Infinity;let v=0;
+    obs.forEach((u,j)=>{if(P[j]!==o&&hit(u,b))v+=50+area(u,b)});if(segBox(trend,b))v+=20;for(const l of lns)if(segBox(l,b))v+=40;
+    const l=leader(o,c,b);if(l){obs.forEach((u,j)=>{if(P[j]!==o&&segBox(l,u))v+=30});for(const k of lns)if(segX(l,k))v+=30;v+=Math.hypot(l[2]-l[0],l[3]-l[1])/1e3}
+    return v};
+  const left=P.slice();
+  while(left.length){let pick=null,few=Infinity;
+    for(const o of left){let n=0,first=null,low=null,lv=Infinity;
+      for(const e of cand(o)){const v=bad(o,e);if(v<.2){n++;first=first||e}else if(v<lv){lv=v;low=e}}
+      if(n<few){few=n;pick={o,e:first||low}}}
+    const {o,e}=pick;left.splice(left.indexOf(o),1);obs.push(e.b);const l=leader(o,e.c,e.b);if(l){lns.push(l);lead3+=`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="rgba(255,255,255,.35)"/>`}
+    labs3+=`<text x="${e.c[0]}" y="${e.c[1]}">${o.p.n}</text>`}
+  for(const o of P)dots+=o.p.kind==='p'?`<circle cx="${o.x}" cy="${o.y}" r="7" fill="${o.p.c}"/>`:`<circle cx="${o.x}" cy="${o.y}" r="5" fill="#0d0f1a" stroke="${o.p.c}" stroke-width="2"/>`;
+  h+=lead3;
+  const a=10**la,T=a**1.5;h+=dots+labs3+`<circle cx="${X(a)}" cy="${Y(T)}" r="11" fill="none" stroke="#fff" stroke-width="2"/>`;
+  s3.innerHTML=h;$('#aVal').textContent=a.toFixed(2)+' AU（'+km(a)+'）';$('#aT').textContent=per(T*365.25);$('#aV').textContent='秒速 '+(29.78/Math.sqrt(a)).toFixed(1)+' km'}
+new ResizeObserver(draw3).observe(s3);
+
+const row=p=>`<tr><td><span class="dot" style="background:${p.c};display:inline-block;margin-right:8px"></span>${p.n}</td><td>${p.a.toFixed(3)}</td><td>${p.e.toFixed(3)}</td><td>${per(p.T)}</td><td>${p.i.toFixed(1)}°</td><td>${vMean(p).toFixed(1)}</td></tr>`;
+$('#tbl').innerHTML=B.filter(p=>p.kind==='p').map(row).join('')+'<tr class="sec"><td colspan="6">準惑星</td></tr>'+B.filter(p=>p.kind==='d').map(row).join('');
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function loop(n){const dt=Math.max(0,Math.min(.1,(n-last)/1000));last=n;
+  if(playing){t+=dt*spd;draw()}
+  if(!reduce){m2=(m2+dt*2*Math.PI/8)%(2*Math.PI);draw2()}
+  requestAnimationFrame(loop)}
+cap();select(sel,1);draw1();draw3();if(reduce)m2=1;requestAnimationFrame(loop);
+if(document.fonts)document.fonts.ready.then(()=>{cap();draw();draw3();cardW=-1;fitCard()});
+}
+</script>
+</body>
+</html>

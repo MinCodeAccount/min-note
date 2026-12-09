@@ -22,20 +22,26 @@ for (const k of Object.keys(subsByCat)) {
 			{CATEGORIES.map((c) => {
 				const subs = subsByCat[c.slug] ?? [];
 				return (
-					<li class={subs.length ? 'has-dropdown' : ''}>
-						<HeaderLink href={`/category/${c.slug}/`}>
-							{c.emoji} {c.label}{subs.length > 0 && <span class="caret" aria-hidden="true">▾</span>}
-						</HeaderLink>
-						{subs.length > 0 && (
-							<ul class="dropdown">
-								{subs.map((s) => (
-									<li>
-										<a href={`/category/${c.slug}/${s.slug}/`}>{s.label}</a>
-									</li>
-								))}
-							</ul>
+					<>
+						<li class={subs.length ? 'has-dropdown' : ''}>
+							<HeaderLink href={`/category/${c.slug}/`}>
+								{c.emoji} {c.label}{subs.length > 0 && <span class="caret" aria-hidden="true">▾</span>}
+							</HeaderLink>
+							{subs.length > 0 && (
+								<ul class="dropdown">
+									{subs.map((s) => (
+										<li>
+											<a href={`/category/${c.slug}/${s.slug}/`}>{s.label}</a>
+										</li>
+									))}
+								</ul>
+							)}
+						</li>
+						{/* 惑星の軌道ページ（public/tools/orbit/）。スマホでヘッダーの行が増えないよう「日常」の後ろに置く */}
+						{c.slug === 'daily' && (
+							<li><HeaderLink href="/tools/orbit/">🪐 惑星</HeaderLink></li>
 						)}
-					</li>
+					</>
 				);
 			})}
 			<li><HeaderLink href="/about/">プロフィール</HeaderLink></li>
